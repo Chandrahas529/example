@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Expense Tracker</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+  </head>
+  <body>
+    <div class="container">
+        <h3 class="mt-3 text-center">Add Expense</h3>
+        <div>
+            <form onsubmit="handleSubmit(event)">
+                <div class="row">
+                    <div class="mb-3 col-6">
+                        <label for="amount" class="form-label">Amount</label>
+                        <input type="number" step="0.01" class="form-control" id="amount" name="amount" required>
+                    </div>
+                    <div class="mb-3 col-6">
+                        <label for="description" class="form-label">Description</label>
+                        <input type="text" class="form-control" id="description" name="description" required>
+                    </div>
+                </div>
+                <div class="row d-flex align-items-end">
+                    <div class="mb-3 col-6">
+                        <label for="category">Choose Category</label>
+                        <select class="form-select" id="category" name="category" required>
+                            <option default value="Food">Food</option>
+                            <option value="Fuel">Fuel</option>
+                            <option value="Movie">Movie</option>
+                            <option value="Electricity">Electricity</option>
+                        </select>
+                    </div>
+                    <div class="mb-3 col-6">
+                        <button type="submit" class="btn btn-primary">Add Expense</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+    <div class="container mt-5" id="list-container">
+
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+    <script>
+        let list = [];
+        document.addEventListener("DOMContentLoaded",getData());
+        function handleSubmit(event){
+            event.preventDefault();
+            const amount = event.target.amount.value;
+            const description = event.target.description.value;
+            const category = event.target.category.value;
+            console.log(amount,description,category);
+            let data = {
+                amount,
+                description,
+                category
+            }
+            if(sessionStorage.getItem("edit-index")){
+                let index = sessionStorage.getItem("edit-index");
+                list[index] = data;
+                sessionStorage.removeItem("edit-index");
+            }
+            else{
+                list.push(data);
+            }
+            localStorage.setItem('expense-list',JSON.stringify(list));
+            getData();
+            event.target.reset();
+        }
+        function getData(){
+            list = JSON.parse(localStorage.getItem('expense-list')) || [];
+            let listContainer = document.getElementById('list-container');
+            listContainer.innerHTML = '';
+            list.map((item,index)=>{
+                let row = document.createElement('div');
+                row.classList.add('row','d-flex','align-items-center','border','border-2','p-1');
+                row.innerHTML = `<div class="col">${item.amount}</div>
+                <div class="col">${item.description}</div>
+                <div class="col">${item.category}</div>
+                <div class="col"><button class="btn btn-secondary" id="edit-btn" onClick="editExpense(${index})">Edit Expense</button></div>
+                <div class="col"><button class="btn btn-danger" id="delete-btn">Delete Expense</button></div>`;
+                row.querySelector("#delete-btn").addEventListener('click',()=>deleteExpense(row,index));
+                listContainer.appendChild(row);
+            })
+        }
+        function deleteExpense(ele,index){
+            ele.remove();
+            list = list.filter((item,i)=>{
+                return i !== index;
+            });
+            localStorage.setItem('expense-list',JSON.stringify(list));
+        }
+
+        function editExpense(index){
+            let data = list[index];
+            document.getElementById("amount").value = data.amount || 0;
+            document.getElementById("description").value = data.description;
+            document.getElementById("category").value = data.category;
+            sessionStorage.setItem("edit-index",index)
+        }
+    </script>
+  </body>
+</html>
